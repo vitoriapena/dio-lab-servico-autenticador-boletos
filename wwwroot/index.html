@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autenticador de Boletos | DIO Lab</title>
+  <meta name="description" content="Interface web para geração e validação de boletos bancários via Azure Functions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">B</div>
+  <div>
+    <h1>Autenticador de Boletos</h1>
+    <span>DIO Lab &mdash; Azure Functions .NET 9</span>
+  </div>
+  <span class="badge">LAB</span>
+</header>
+
+<main>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" role="tab" id="tab-barcode" onclick="switchTab('barcode')">Gerar Codigo de Barras</button>
+    <button class="tab-btn" role="tab" id="tab-boleto" onclick="switchTab('boleto')">Gerar Boleto</button>
+    <button class="tab-btn" role="tab" id="tab-validar" onclick="switchTab('validar')">Validar Boleto</button>
+  </div>
+
+  <!-- ===== PANEL: BARCODE GENERATE ===== -->
+  <div class="panel active" id="panel-barcode">
+    <div class="card">
+      <p class="card-title">Dados do Boleto</p>
+      <p class="endpoint-hint">POST /api/barcode-generate</p>
+      <br/>
+      <form id="form-barcode" onsubmit="gerarBarcode(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label for="bc-vencimento">Data de Vencimento</label>
+            <input type="date" id="bc-vencimento" required />
+          </div>
+          <div class="field">
+            <label for="bc-valor">Valor (R$)</label>
+            <input type="number" id="bc-valor" placeholder="102.00" step="0.01" min="0.01" required />
+          </div>
+        </div>
+        <br/>
+        <button type="submit" class="btn btn-primary" id="btn-barcode">
+          <div class="spinner"></div>
+          <span class="btn-text">Gerar Codigo de Barras</span>
+        </button>
+      </form>
+      <div class="alert" id="alert-barcode"></div>
+    </div>
+
+    <div class="result-wrapper" id="result-barcode">
+      <p class="result-section-label">Imagem do Codigo de Barras</p>
+      <div class="barcode-image-wrapper">
+        <img id="barcode-img" alt="Codigo de barras gerado" />
+      </div>
+      <p class="result-section-label">Codigo Numerico</p>
+      <div class="barcode-label">
+        <strong>Codigo de barras (47 digitos)</strong>
+        <span id="barcode-text"></span>
+      </div>
+      <p class="result-section-label">Resposta da API</p>
+      <div class="json-block" id="barcode-json"></div>
+    </div>
+  </div>
+
+  <!-- ===== PANEL: GERAR BOLETO ===== -->
+  <div class="panel" id="panel-boleto">
+    <div class="card">
+      <p class="card-title">Cadastro de Boleto</p>
+      <p class="endpoint-hint">POST /api/GeradorBoleto</p>
+      <br/>
+      <form id="form-boleto" onsubmit="gerarBoleto(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label for="b-pagador">Nome do Pagador</label>
+            <input type="text" id="b-pagador" placeholder="Joao Silva" required />
+          </div>
+          <div class="field">
+            <label for="b-valor">Valor (R$)</label>
+            <input type="number" id="b-valor" placeholder="150.00" step="0.01" min="0.01" required />
+          </div>
+        </div>
+        <br/>
+        <div class="form-grid single">
+          <div class="field">
+            <label for="b-vencimento">Data de Vencimento</label>
+            <input type="date" id="b-vencimento" required />
+          </div>
+        </div>
+        <br/>
+        <button type="submit" class="btn btn-primary" id="btn-boleto">
+          <div class="spinner"></div>
+          <span class="btn-text">Enviar para Processamento</span>
+        </button>
+      </form>
+      <div class="alert" id="alert-boleto"></div>
+    </div>
+
+    <div class="result-wrapper" id="result-boleto">
+      <p class="result-section-label">Resposta da API</p>
+      <div class="json-block" id="boleto-json"></div>
+    </div>
+  </div>
+
+  <!-- ===== PANEL: VALIDAR ===== -->
+  <div class="panel" id="panel-validar">
+    <div class="card">
+      <p class="card-title">Validar Codigo de Barras</p>
+      <p class="endpoint-hint">POST /api/ValidarBoleto</p>
+      <br/>
+      <form id="form-validar" onsubmit="validarBoleto(event)">
+        <div class="form-grid single">
+          <div class="field">
+            <label for="v-codigo">Codigo de Barras (47 digitos)</label>
+            <input type="text" id="v-codigo" placeholder="34190000000000000000000000000000000000000000000" maxlength="47" required />
+          </div>
+        </div>
+        <br/>
+        <button type="submit" class="btn btn-primary" id="btn-validar">
+          <div class="spinner"></div>
+          <span class="btn-text">Validar Boleto</span>
+        </button>
+      </form>
+      <div class="alert" id="alert-validar"></div>
+    </div>
+
+    <div class="result-wrapper" id="result-validar">
+      <p class="result-section-label">Resultado da Validacao</p>
+      <div id="validar-badge"></div>
+      <p class="result-section-label">Resposta da API</p>
+      <div class="json-block" id="validar-json"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>DIO Lab &mdash; Azure Functions .NET 9 Isolated Worker &mdash; Servico Autenticador de Boletos</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

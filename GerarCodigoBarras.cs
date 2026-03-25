@@ -1,9 +1,12 @@
-using System;
+using System.IO;
 using System.Net;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
+using DioLabBoletos.Models;
+using DioLabBoletos.Services;
 
 namespace DioLabBoletos;
 
@@ -18,27 +21,32 @@ public class GerarCodigoBarras
 
     [Function("barcode-generate")]
     public async Task<HttpResponseData> Run(
-        [HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequestData req)
+        [HttpTrigger(AuthorizationLevel.Function, "post")] HttpRequestData req)
     {
-        _logger.LogInformation("Gerando um novo código de barras fictício.");
+        _logger.LogInformation("Recebida requisição para geração de código de barras.");
 
-        // Simulando a geração de um código de barras (iniciando com 341 para passar na nossa regra de validação)
-        var random = new Random();
-        var prefixo = "3419"; 
-        var restante = string.Empty;
-        
-        for (int i = 0; i < 43; i++)
+        string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
+        var barcodeRequest = JsonSerializer.Deserialize<BarcodeRequest>(
+            requestBody,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        if (barcodeRequest is null || barcodeRequest.Valor <= 0)
         {
-            restante += random.Next(0, 10).ToString();
+            var badRequest = req.CreateResponse(HttpStatusCode.BadRequest);
+            await badRequest.WriteAsJsonAsync(new { Mensagem = "Os campos 'dataVencimento' e 'valor' são obrigatórios." });
+            return badRequest;
         }
 
-        var codigoBarras = prefixo + restante;
+        var codigoBarras = BarcodeService.GerarCodigo(barcodeRequest.DataVencimento, barcodeRequest.Valor);
+        var imagemBase64 = BarcodeService.GerarImagemBase64(codigoBarras);
+
+        _logger.LogInformation("Código de barras gerado: {CodigoBarras}", codigoBarras);
 
         var response = req.CreateResponse(HttpStatusCode.OK);
-        await response.WriteAsJsonAsync(new 
-        { 
-            CodigoBarras = codigoBarras,
-            Mensagem = "Código de barras gerado com sucesso."
+        await response.WriteAsJsonAsync(new BarcodeResponse
+        {
+            Barcode = codigoBarras,
+            ImagemBase64 = imagemBase64
         });
 
         return response;

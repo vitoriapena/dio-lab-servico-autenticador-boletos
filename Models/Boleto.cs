@@ -9,4 +9,5 @@ public class Boleto
     public decimal Valor { get; set; }
     public string Pagador { get; set; } = string.Empty;
     public bool Valido { get; set; } = false;
+    public string DataVencimento { get; set; } = string.Empty;
 }

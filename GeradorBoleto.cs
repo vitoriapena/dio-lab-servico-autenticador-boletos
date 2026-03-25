@@ -6,6 +6,7 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
 using DioLabBoletos.Models;
+using DioLabBoletos.Services;
 
 namespace DioLabBoletos;
 
@@ -25,29 +26,23 @@ public class GeradorBoleto
         _logger.LogInformation("Recebida requisição para gerar boleto.");
 
         string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-        var boleto = JsonSerializer.Deserialize<Boleto>(requestBody, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) 
+        var boleto = JsonSerializer.Deserialize<Boleto>(
+            requestBody,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? new Boleto();
 
         // Se não foi enviado um código de barras na requisição, geramos um automaticamente
         if (string.IsNullOrEmpty(boleto.CodigoBarras))
         {
-            var random = new Random();
-            var prefixo = "3419"; 
-            var restante = string.Empty;
-            
-            for (int i = 0; i < 43; i++)
-            {
-                restante += random.Next(0, 10).ToString();
-            }
-            
-            boleto.CodigoBarras = prefixo + restante;
-            _logger.LogInformation($"Código de barras gerado: {boleto.CodigoBarras}");
+            boleto.CodigoBarras = BarcodeService.GerarCodigo(boleto.DataVencimento, boleto.Valor);
+            _logger.LogInformation("Código de barras gerado automaticamente: {Codigo}", boleto.CodigoBarras);
         }
 
         var response = req.CreateResponse(HttpStatusCode.OK);
-        await response.WriteAsJsonAsync(new { 
-            Mensagem = "Boleto enviado para processamento", 
-            Boleto = boleto 
+        await response.WriteAsJsonAsync(new
+        {
+            Mensagem = "Boleto enviado para processamento",
+            Boleto = boleto
         });
 
         return new GeradorBoletoOutput
